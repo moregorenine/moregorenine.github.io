@@ -284,15 +284,19 @@ OS별 실행 연결은 아래처럼 구성합니다.
   ```
   `~/.claude/settings.json`의 `statusLine.command`를 `"~/.claude/statusline.sh"`로 지정합니다.
 - **Windows:**
-  `~/.claude/settings.json`의 `statusLine.command`에 아래처럼 `node` 실행 명령을 직접 지정하거나(경로에 `~` 대신 `%USERPROFILE%` 또는 절대 경로 사용 권장), Git Bash용 `statusline.sh`를 연결합니다.
+  `~/.claude/settings.json`의 `statusLine.command`에 아래처럼 `node` 실행 명령을 **슬래시(`/`) 구분 절대 경로**로 직접 지정합니다. (`<사용자명>`은 본인 Windows 계정명으로 바꿉니다.)
   ```json
   {
     "statusLine": {
       "type": "command",
-      "command": "node \"%USERPROFILE%\\.claude\\statusline.mjs\""
+      "command": "node C:/Users/<사용자명>/.claude/statusline.mjs",
+      "padding": 0
     }
   }
   ```
+  > **주의:** Windows에서도 Claude Code는 명령을 Git Bash로 실행하므로 `%USERPROFILE%` 같은 `cmd` 환경 변수는 확장되지 않아 상태 표시줄이 나타나지 않을 수 있습니다. 또한 JSON 안의 `\`는 `\\`로 이스케이프해야 하므로, 경로는 `/`로 적는 편이 안전합니다. Git Bash용 `statusline.sh`를 만들어 연결해도 됩니다.
+
+> **적용 및 확인:** `settings.json`을 수정한 뒤에는 Claude Code를 재시작해야 반영됩니다. 상태 표시줄이 보이지 않으면 `echo '{}' | node ~/.claude/statusline.mjs`로 스크립트 단독 출력을 먼저 확인하세요.
 
 #### 3) TUI에서 설정·비활성화하기 (`/statusline`)
 
