@@ -35,16 +35,19 @@ toc_sticky: true
 | 도구 | 유형 | 핵심 역할 | 연결 방식 |
 | :--- | :--- | :--- | :--- |
 | **Context7** | **MCP 서버** | 라이브러리·프레임워크 최신 공식 문서 및 API 예제 실시간 조회 | `mcp_config.json` / `.mcp.json` (HTTP 또는 `npx`) |
-| **Ponytail** | **MCP 서버 + 스킬/플러그인** | 과잉 설계·불필요한 코드 억제(YAGNI, 시니어 개발자식 미니멀리즘) | `ponytail-mcp` 서버 또는 플러그인/룰 파일 |
+| **Ponytail** | **플러그인 · 에이전트 스킬 · 룰** | 과잉 설계·불필요한 코드 억제(YAGNI, 시니어 개발자식 미니멀리즘) | `claude plugin` / `npx skills add` / `AGENTS.md` |
 | **Frontend Design** | **에이전트 스킬** | 뻔한 AI 템플릿 UI 탈피, 타이포그래피·색상·레이아웃 완성도 향상 | `npx skills add` (`.agents/skills/`, `.claude/skills/`) |
 | **Modern Web Guidance** | **에이전트 스킬/플러그인** | Chrome 팀의 최신 웹 표준(Popover, Dialog, Container Queries, Baseline) 적용 | 공식 설치 마법사 / `agy plugin` / `claude plugin` |
+
+> **참고: MCP 서버는 Context7만 해당**  
+> 이 4가지 중 실제 **MCP 서버**로 연결하는 것은 **Context7**뿐입니다. Ponytail(`DietrichGebert/ponytail`), Frontend Design, Modern Web Guidance는 모두 **플러그인·스킬·룰셋** 형태로 동작합니다. *(npm에 `ponytail-mcp` 패키지는 배포되어 있지 않으므로 MCP 설정에 `npx -y ponytail-mcp`를 넣으면 `404 Not Found` 오류가 발생합니다.)*
 
 > **Herdr 환경 권장 범위(Scope) 전략**  
 > Herdr에서는 여러 프로젝트 폴더를 오가며 `agy`와 `claude` 패인을 열게 되므로, 기본적으로 **전역(User/Global) 범위**로 설정해 두면 어느 워크스페이스에서나 즉시 사용할 수 있습니다. 팀과 특정 프로젝트 설정을 공유해야 할 때만 프로젝트 루트(`.mcp.json`, `.agents/`, `.claude/`)에 추가하세요.
 
 ---
 
-### 1. MCP 서버 설정: Context7 & Ponytail
+### 1. MCP 서버 설정: Context7
 
 #### A. Google Antigravity CLI (`agy`) 설정
 
@@ -58,10 +61,6 @@ Antigravity의 전역 MCP 설정 파일은 **`~/.gemini/config/mcp_config.json`*
   "mcpServers": {
     "context7": {
       "url": "https://mcp.context7.com/mcp"
-    },
-    "ponytail": {
-      "command": "npx",
-      "args": ["-y", "ponytail-mcp"]
     }
   }
 }
@@ -77,9 +76,8 @@ Antigravity의 전역 MCP 설정 파일은 **`~/.gemini/config/mcp_config.json`*
 - **CLI로 빠르게 추가하려면:**
   ```bash
   agy mcp add context7 https://mcp.context7.com/mcp
-  agy mcp add ponytail npx -y ponytail-mcp
   ```
-- **연결 확인:** `agy` 실행 후 TUI 내부에서 `/mcp`를 입력해 `context7`, `ponytail` 서버가 정상 로드되었는지 확인합니다.
+- **연결 확인:** `agy` 실행 후 TUI 내부에서 `/mcp`를 입력해 `context7` 서버가 정상 로드되었는지 확인합니다.
 
 ---
 
@@ -89,14 +87,11 @@ Claude Code는 `claude mcp add` 명령어로 전역(`--scope user`, `~/.claude.j
 
 ##### 1) 전역(User Scope)으로 등록하기 (모든 프로젝트 공통)
 ```bash
-# 1. Context7 (원격 Streamable HTTP 방식 - 권장)
+# Context7 (원격 Streamable HTTP 방식 - 권장)
 claude mcp add --scope user --transport http context7 https://mcp.context7.com/mcp
 
 # (또는 로컬 npx 방식 / API 키 사용 시)
 # claude mcp add --scope user context7 -- npx -y @upstash/context7-mcp --api-key YOUR_API_KEY
-
-# 2. Ponytail MCP
-claude mcp add --scope user ponytail -- npx -y ponytail-mcp
 ```
 
 ##### 2) 프로젝트 단위(`.mcp.json`)로 공유하려면
@@ -108,31 +103,41 @@ claude mcp add --scope user ponytail -- npx -y ponytail-mcp
     "context7": {
       "type": "http",
       "url": "https://mcp.context7.com/mcp"
-    },
-    "ponytail": {
-      "command": "npx",
-      "args": ["-y", "ponytail-mcp"]
     }
   }
 }
 ```
 
-- **참고 (Ponytail 네이티브 플러그인 방식):** Claude Code에서는 MCP 대신 플러그인 마켓플레이스로 설치해 훅/규칙으로 상시 적용할 수도 있습니다.
-  ```text
-  /plugin marketplace add DietrichGebert/ponytail
-  ```
 - **연결 확인:** `claude` 실행 후 `/mcp`를 입력해 서버 상태가 `connected`인지 확인합니다.
 
 > **Windows 환경에서 `npx` 기반 Stdio MCP가 안 뜰 때**  
-> Windows CMD/PowerShell 환경에서는 `npx`가 `.cmd` 래퍼여서 직접 실행이 실패하는 경우가 있습니다. 이 경우 Context7은 가능한 **원격 HTTP(`https://mcp.context7.com/mcp`)**를 사용하고, 로컬 `npx` 서버는 `"command": "cmd", "args": ["/c", "npx", "-y", "ponytail-mcp"]` 형태로 감싸면 안정적으로 실행됩니다.
+> Windows CMD/PowerShell 환경에서는 `npx`가 `.cmd` 래퍼여서 직접 실행이 실패하는 경우가 있습니다. 이 경우 Context7은 **원격 HTTP(`https://mcp.context7.com/mcp`)**를 우선 사용하고, 로컬 `npx` 서버를 꼭 써야 할 때는 `"command": "cmd", "args": ["/c", "npx", "-y", "@upstash/context7-mcp"]` 형태로 감싸면 안정적으로 실행됩니다.
 
 ---
 
-### 2. 에이전트 스킬 · 플러그인 설정: Frontend Design & Modern Web Guidance
+### 2. 에이전트 스킬 · 플러그인 설정: Ponytail, Frontend Design, Modern Web Guidance
 
-`frontend-design`과 `modern-web-guidance`는 별도 백엔드 프로세스를 띄우는 MCP 서버가 아니라, 에이전트가 UI를 설계하거나 웹 코드를 작성할 때 온디맨드로 불러오는 **스킬(Skill) / 플러그인**입니다.
+`Ponytail`, `Frontend Design`, `Modern Web Guidance`는 별도 백엔드 프로세스를 띄우는 MCP 서버가 아니라, 에이전트가 코드를 작성·리뷰할 때 불러오는 **플러그인 / 스킬(Skill) / 룰셋**입니다.
 
-#### A. Frontend Design (`anthropics/skills`)
+#### A. Ponytail (`DietrichGebert/ponytail`)
+
+- **Claude Code (`claude`) — 네이티브 플러그인 (권장)**  
+  `claude` 세션 내부에서 아래 두 명령어를 순서대로 실행하면 훅·상시 룰셋과 `/ponytail`, `/ponytail-review`, `/ponytail-audit`, `/ponytail-debt` 등의 슬래시 명령어가 한 번에 설치됩니다. *(훅 실행을 위해 `PATH`에 `node`가 있어야 합니다.)*
+  ```text
+  /plugin marketplace add DietrichGebert/ponytail
+  /plugin install ponytail@ponytail
+  ```
+- **Antigravity (`agy`) & 크로스 에이전트 — Skills CLI + `AGENTS.md`**  
+  `npx skills`로 6개 Ponytail 스킬을 설치할 수 있습니다.
+  ```bash
+  # 전역(--global)으로 Antigravity와 Claude Code에 스킬 설치
+  npx skills add DietrichGebert/ponytail --skill '*' --global
+  ```
+  *(특정 에이전트만 지정하려면 `--agent antigravity` 또는 `--agent claude-code` 옵션을 추가합니다. Antigravity에서 스킬을 호출하지 않아도 상시(Always-on) 룰을 적용하고 싶다면 저장소의 [`AGENTS.md`](https://github.com/DietrichGebert/ponytail/blob/main/AGENTS.md)를 프로젝트 루트의 `AGENTS.md`에 함께 복사해 두세요.)*
+
+---
+
+#### B. Frontend Design (`anthropics/skills`)
 
 Anthropic 공식 스킬 저장소에서 `frontend-design` 스킬만 선택해 설치할 수 있습니다. `npx skills` CLI는 Claude Code(`.claude/skills/`)와 Antigravity(`.agents/skills/`)를 모두 지원합니다.
 
@@ -148,7 +153,7 @@ npx skills add https://github.com/anthropics/skills --skill frontend-design -g
 
 ---
 
-#### B. Modern Web Guidance (`GoogleChrome/modern-web-guidance`)
+#### C. Modern Web Guidance (`GoogleChrome/modern-web-guidance`)
 
 Google Chrome 팀이 관리하는 최신 웹 플랫폼 가이드 스킬입니다. (Node.js 22+ 권장)
 
