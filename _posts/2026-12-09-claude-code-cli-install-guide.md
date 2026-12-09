@@ -196,7 +196,7 @@ Claude Code 역시 하단 상태 표시줄(`statusLine`) 커스터마이징을 �
 
 #### 2) 컨텍스트 사용량/한도 + 5시간/주간 잔여 비율·갱신 시각 출력 스크립트
 
-외부 패키지(`jq` 등) 없이 Node.js만으로 `stdin` JSON을 파싱해 `ctx: 12% (24k/200k) │ 96% (~02:25) │ 98% (~12/15 16:25)` 형태로 출력하는 예시입니다. (앞에서부터 `컨텍스트 사용률 (사용량/최대 용량) │ 5시간 한도 남은비율 (~갱신 시각) │ 주간 한도 남은비율 (~갱신 시각)`을 뜻합니다.)
+외부 패키지(`jq` 등) 없이 Node.js만으로 `stdin` JSON을 파싱해 `ctx: 12% (24k/200k) │ 96% (~02:25) │ 98% (~12/15 16:25)        Sonnet 5.5 · medium` 형태로 출력하는 예시입니다. (앞에서부터 `컨텍스트 사용률 (사용량/최대 용량) │ 5시간 한도 남은비율 (~갱신 시각) │ 주간 한도 남은비율 (~갱신 시각)`, 그리고 우측 끝에 `현재 모델 · effort`를 뜻합니다. 모델명은 `model.display_name`, effort는 `effort.level`(`low`~`max`)이며 effort를 지원하지 않는 모델에서는 모델명만 표시됩니다. 우측 정렬에는 터미널 폭 환경 변수 `COLUMNS`를 사용하고, 없거나 공간이 부족하면 `│`로 이어 붙입니다.)
 
 **`~/.claude/statusline.mjs`**
 ```javascript
@@ -268,8 +268,21 @@ try {
   const shortPart = formatRateLimitPart(rl.five_hour, false);
   const weeklyPart = formatRateLimitPart(rl.seven_day, true);
   const sep = `${GRAY} │ ${R}`;
+  const left = `${ctxPart}${sep}${shortPart}${sep}${weeklyPart}`;
 
-  process.stdout.write(`${ctxPart}${sep}${shortPart}${sep}${weeklyPart}\n`);
+  // 우측 끝: 현재 모델 · effort (effort는 모델이 지원할 때만 존재)
+  const name = data.model?.display_name ?? data.model?.id ?? '';
+  const effort = data.effort?.level;
+  const right = name ? `${GRAY}${name}${effort ? ` · ${effort}` : ''}${R}` : '';
+  const visibleLen = (t) => t.replace(/\x1b\[[0-9;]*m/g, '').length;
+  const cols = Number(process.env.COLUMNS);
+  let out = left;
+  if (right) {
+    const gap = cols > 0 ? cols - 4 - visibleLen(left) - visibleLen(right) : 0;
+    out = gap >= 2 ? left + ' '.repeat(gap) + right : left + sep + right;
+  }
+
+  process.stdout.write(out + '\n');
 } catch {
   process.stdout.write(`${GRAY}ctx: - │ - │ -${R}\n`);
 }
