@@ -17,7 +17,7 @@ tags:
     - modern-web-guidance
     - skills
     - guide
-last_modified_at: 2026-12-09T09:17:00+09:00
+last_modified_at: 2026-12-09T12:00:00+09:00
 toc: true
 toc_sticky: true
 ---
@@ -66,13 +66,7 @@ Antigravity의 전역 MCP 설정 파일은 **`~/.gemini/config/mcp_config.json`*
 }
 ```
 
-- **Context7 API 키를 함께 쓰는 경우** (요청 한도 상향)에는 원격 HTTP 대신 로컬 `stdio` 방식으로 실행할 수 있습니다.
-  ```json
-  "context7": {
-    "command": "npx",
-    "args": ["-y", "@upstash/context7-mcp", "--api-key", "YOUR_API_KEY"]
-  }
-  ```
+- **API 키를 설정 파일에 직접 넣는 방식은 권장하지 않습니다.** 기존에 `npx -y @upstash/context7-mcp --api-key ...` 형태로 키를 평문 저장했다면, 위의 원격 HTTP 항목(`url`)으로 교체하세요. 키가 설정 파일과 프로세스 인자에 노출되지 않고, Windows `npx` 실행 문제도 피할 수 있습니다. 요청 한도 상향이 꼭 필요할 때만 키 방식을 쓰세요.
 - **CLI로 빠르게 추가하려면:**
   ```bash
   agy mcp add context7 https://mcp.context7.com/mcp
@@ -90,9 +84,9 @@ Claude Code는 `claude mcp add` 명령어로 전역(`--scope user`, `~/.claude.j
 # Context7 (원격 Streamable HTTP 방식 - 권장)
 claude mcp add --scope user --transport http context7 https://mcp.context7.com/mcp
 
-# (또는 로컬 npx 방식 / API 키 사용 시)
-# claude mcp add --scope user context7 -- npx -y @upstash/context7-mcp --api-key YOUR_API_KEY
 ```
+
+등록 후 `claude mcp list`에서 `context7 ... ✔ Connected`로 표시되면 정상입니다. (API 키 방식은 위와 같은 이유로 권장하지 않습니다.)
 
 ##### 2) 프로젝트 단위(`.mcp.json`)로 공유하려면
 프로젝트 루트에서 `--scope project` 옵션을 주거나 `.mcp.json` 파일을 직접 작성합니다.
@@ -141,10 +135,18 @@ Ponytail은 **`npx skills add --global`만 설치해도 Claude Code와 Antigravi
      /plugin marketplace add DietrichGebert/ponytail
      /plugin install ponytail@ponytail
      ```
-   - **Antigravity (`agy`)** 쪽만 `npx skills add`로 설치해 중복을 피합니다.
+   - **Antigravity (`agy`)** 쪽은 플러그인으로 스킬만 설치해 중복을 피합니다. (훅이 없으므로 레벨은 세션 간 유지되지 않습니다.)
      ```bash
-     npx skills add DietrichGebert/ponytail --skill '*' --agent antigravity --global
+     agy plugin install https://github.com/DietrichGebert/ponytail
      ```
+     설치 결과는 `~/.gemini/config/plugins/ponytail`에 스킬 6개(`ponytail`, `-audit`, `-debt`, `-gain`, `-help`, `-review`)로 배치됩니다. 상시 룰은 플러그인이 넣어 주지 않으므로 아래처럼 전역 룰 파일을 따로 만듭니다.
+     ```bash
+     mkdir -p ~/.gemini/config/rules
+     curl -fsSL https://raw.githubusercontent.com/DietrichGebert/ponytail/main/AGENTS.md -o ~/.gemini/config/rules/ponytail.md
+     ```
+   - Claude Code 플러그인을 처음 설치하면 `userConfig` 옵션 4개가 미설정이라는 안내가 나옵니다. 기본값으로 써도 되고, 바꾸려면 `/plugin configure ponytail@ponytail`을 실행합니다. 기본 레벨은 `PONYTAIL_DEFAULT_MODE`(`lite`/`full`/`ultra`/`off`) 환경 변수로도 지정할 수 있습니다.
+
+> **참고:** `npx skills add`와 네이티브 플러그인을 **함께** 설치했을 때 스킬이 중복되는지는 공식 문서에 명시되어 있지 않습니다. 위처럼 Claude Code는 플러그인, `agy`는 `agy plugin install`로 나누는 구성을 권장합니다.
 
 ---
 
@@ -160,7 +162,13 @@ npx skills add https://github.com/anthropics/skills --skill frontend-design
 npx skills add https://github.com/anthropics/skills --skill frontend-design -g
 ```
 
-설치 시 대상 에이전트 목록에서 **Claude Code**와 **Antigravity**를 함께 체크하면 두 환경에 동시에 스킬이 배치됩니다.
+설치 시 대상 에이전트 목록에서 **Claude Code**와 **Antigravity**를 함께 체크하면 두 환경에 동시에 스킬이 배치됩니다. 비대화형으로 한 번에 설치하려면 에이전트를 지정합니다.
+
+```bash
+npx skills add https://github.com/anthropics/skills --skill frontend-design -g --agent claude-code --agent antigravity -y
+```
+
+전역 설치 시 스킬 본체는 `~/.agents/skills/frontend-design`에 놓이고, Claude Code와 Antigravity에는 심볼릭 링크로 연결됩니다.
 
 ---
 
@@ -176,7 +184,7 @@ npx modern-web-guidance@latest install
 
 ##### 2) Antigravity(`agy`) 전용 설치
 ```bash
-# Antigravity CLI 플러그인으로 설치
+# Antigravity CLI 플러그인으로 설치 (스킬 2개: modern-web-guidance, chrome-extensions)
 agy plugin install https://github.com/GoogleChrome/modern-web-guidance
 
 # 또는 범용 스킬 CLI로 설치
@@ -205,6 +213,8 @@ Herdr에서 양쪽 패인이 같은 도구를 바라보고 있는지 점검할 �
 | **프로젝트 MCP 설정** | `.agents/mcp_config.json` | `.mcp.json` (`--scope project`) |
 | **전역 스킬 경로** | `~/.gemini/config/skills/` | `~/.claude/skills/` |
 | **프로젝트 스킬 경로** | `.agents/skills/` | `.claude/skills/` |
+| **플러그인 설치 위치** | `~/.gemini/config/plugins/` | `~/.claude/plugins/` (`settings.json`의 `enabledPlugins`) |
+| **전역 상시 룰** | `~/.gemini/config/rules/ponytail.md` | Ponytail 플러그인 훅이 자동 주입 |
 | **연결 상태 확인** | `agy` 내부에서 `/mcp` | `claude` 내부에서 `/mcp` |
 
 ---
