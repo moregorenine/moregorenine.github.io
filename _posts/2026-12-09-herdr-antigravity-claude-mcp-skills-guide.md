@@ -1,0 +1,202 @@
+---
+title: "Herdr 환경에서 Antigravity(agy) · Claude Code(claude) MCP 및 스킬 통합 설정 가이드"
+excerpt: "멀티 에이전트 터미널 환경(Herdr)에서 Google Antigravity CLI(agy)와 Claude Code(claude)를 함께 사용할 때 Context7, Ponytail, Frontend Design, Modern Web Guidance를 MCP 서버 및 에이전트 스킬/플러그인으로 설정하는 방법을 정리합니다."
+categories:
+    - AI
+    - Development
+tags:
+    - herdr
+    - antigravity
+    - agy
+    - claude
+    - claude-code
+    - mcp
+    - context7
+    - ponytail
+    - frontend-design
+    - modern-web-guidance
+    - skills
+    - guide
+last_modified_at: 2026-12-09T09:17:00+09:00
+toc: true
+toc_sticky: true
+---
+
+**Herdr**는 AI 코딩 에이전트 전용 터미널 멀티플렉서로, 하나의 워크스페이스 안에서 여러 패인(Pane)을 열어 **Google Antigravity CLI(`agy`)**와 **Claude Code(`claude`)**를 나란히 실행하고 협업시킬 수 있는 환경입니다.
+
+이 글에서는 Herdr 환경에서 `agy`와 `claude` 두 에이전트가 **동일한 최신 문서·코드 절제 원칙·UI 디자인 품질·웹 표준**을 공유하도록 **Context7, Ponytail, Frontend Design, Modern Web Guidance**를 설정하는 방법을 정리합니다.
+
+---
+
+### 0. 먼저 구분할 점: MCP 서버 vs 에이전트 스킬(Skill)
+
+요청하신 4가지 도구는 성격에 따라 **MCP 서버**로 연결하는 것과 **에이전트 스킬(Skill) / 플러그인**으로 설치하는 것으로 나뉩니다.
+
+| 도구 | 유형 | 핵심 역할 | 연결 방식 |
+| :--- | :--- | :--- | :--- |
+| **Context7** | **MCP 서버** | 라이브러리·프레임워크 최신 공식 문서 및 API 예제 실시간 조회 | `mcp_config.json` / `.mcp.json` (HTTP 또는 `npx`) |
+| **Ponytail** | **MCP 서버 + 스킬/플러그인** | 과잉 설계·불필요한 코드 억제(YAGNI, 시니어 개발자식 미니멀리즘) | `ponytail-mcp` 서버 또는 플러그인/룰 파일 |
+| **Frontend Design** | **에이전트 스킬** | 뻔한 AI 템플릿 UI 탈피, 타이포그래피·색상·레이아웃 완성도 향상 | `npx skills add` (`.agents/skills/`, `.claude/skills/`) |
+| **Modern Web Guidance** | **에이전트 스킬/플러그인** | Chrome 팀의 최신 웹 표준(Popover, Dialog, Container Queries, Baseline) 적용 | 공식 설치 마법사 / `agy plugin` / `claude plugin` |
+
+> **Herdr 환경 권장 범위(Scope) 전략**  
+> Herdr에서는 여러 프로젝트 폴더를 오가며 `agy`와 `claude` 패인을 열게 되므로, 기본적으로 **전역(User/Global) 범위**로 설정해 두면 어느 워크스페이스에서나 즉시 사용할 수 있습니다. 팀과 특정 프로젝트 설정을 공유해야 할 때만 프로젝트 루트(`.mcp.json`, `.agents/`, `.claude/`)에 추가하세요.
+
+---
+
+### 1. MCP 서버 설정: Context7 & Ponytail
+
+#### A. Google Antigravity CLI (`agy`) 설정
+
+Antigravity의 전역 MCP 설정 파일은 **`~/.gemini/config/mcp_config.json`** 입니다. *(프로젝트 단위로만 쓰려면 `<workspace>/.agents/mcp_config.json`을 사용합니다.)*
+
+##### 1) `mcp_config.json` 직접 편집 (권장)
+`~/.gemini/config/mcp_config.json` 파일을 열어 아래 내용을 추가합니다.
+
+```json
+{
+  "mcpServers": {
+    "context7": {
+      "url": "https://mcp.context7.com/mcp"
+    },
+    "ponytail": {
+      "command": "npx",
+      "args": ["-y", "ponytail-mcp"]
+    }
+  }
+}
+```
+
+- **Context7 API 키를 함께 쓰는 경우** (요청 한도 상향)에는 원격 HTTP 대신 로컬 `stdio` 방식으로 실행할 수 있습니다.
+  ```json
+  "context7": {
+    "command": "npx",
+    "args": ["-y", "@upstash/context7-mcp", "--api-key", "YOUR_API_KEY"]
+  }
+  ```
+- **CLI로 빠르게 추가하려면:**
+  ```bash
+  agy mcp add context7 https://mcp.context7.com/mcp
+  agy mcp add ponytail npx -y ponytail-mcp
+  ```
+- **연결 확인:** `agy` 실행 후 TUI 내부에서 `/mcp`를 입력해 `context7`, `ponytail` 서버가 정상 로드되었는지 확인합니다.
+
+---
+
+#### B. Claude Code CLI (`claude`) 설정
+
+Claude Code는 `claude mcp add` 명령어로 전역(`--scope user`, `~/.claude.json`에 저장) 또는 프로젝트별(`--scope project`, `.mcp.json` 생성) MCP 서버를 등록할 수 있습니다.
+
+##### 1) 전역(User Scope)으로 등록하기 (모든 프로젝트 공통)
+```bash
+# 1. Context7 (원격 Streamable HTTP 방식 - 권장)
+claude mcp add --scope user --transport http context7 https://mcp.context7.com/mcp
+
+# (또는 로컬 npx 방식 / API 키 사용 시)
+# claude mcp add --scope user context7 -- npx -y @upstash/context7-mcp --api-key YOUR_API_KEY
+
+# 2. Ponytail MCP
+claude mcp add --scope user ponytail -- npx -y ponytail-mcp
+```
+
+##### 2) 프로젝트 단위(`.mcp.json`)로 공유하려면
+프로젝트 루트에서 `--scope project` 옵션을 주거나 `.mcp.json` 파일을 직접 작성합니다.
+
+```json
+{
+  "mcpServers": {
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp"
+    },
+    "ponytail": {
+      "command": "npx",
+      "args": ["-y", "ponytail-mcp"]
+    }
+  }
+}
+```
+
+- **참고 (Ponytail 네이티브 플러그인 방식):** Claude Code에서는 MCP 대신 플러그인 마켓플레이스로 설치해 훅/규칙으로 상시 적용할 수도 있습니다.
+  ```text
+  /plugin marketplace add DietrichGebert/ponytail
+  ```
+- **연결 확인:** `claude` 실행 후 `/mcp`를 입력해 서버 상태가 `connected`인지 확인합니다.
+
+> **Windows 환경에서 `npx` 기반 Stdio MCP가 안 뜰 때**  
+> Windows CMD/PowerShell 환경에서는 `npx`가 `.cmd` 래퍼여서 직접 실행이 실패하는 경우가 있습니다. 이 경우 Context7은 가능한 **원격 HTTP(`https://mcp.context7.com/mcp`)**를 사용하고, 로컬 `npx` 서버는 `"command": "cmd", "args": ["/c", "npx", "-y", "ponytail-mcp"]` 형태로 감싸면 안정적으로 실행됩니다.
+
+---
+
+### 2. 에이전트 스킬 · 플러그인 설정: Frontend Design & Modern Web Guidance
+
+`frontend-design`과 `modern-web-guidance`는 별도 백엔드 프로세스를 띄우는 MCP 서버가 아니라, 에이전트가 UI를 설계하거나 웹 코드를 작성할 때 온디맨드로 불러오는 **스킬(Skill) / 플러그인**입니다.
+
+#### A. Frontend Design (`anthropics/skills`)
+
+Anthropic 공식 스킬 저장소에서 `frontend-design` 스킬만 선택해 설치할 수 있습니다. `npx skills` CLI는 Claude Code(`.claude/skills/`)와 Antigravity(`.agents/skills/`)를 모두 지원합니다.
+
+```bash
+# 현재 프로젝트에 설치 (대화형으로 대상 에이전트 선택 가능)
+npx skills add https://github.com/anthropics/skills --skill frontend-design
+
+# 전역(-g)으로 설치해 모든 프로젝트에서 사용
+npx skills add https://github.com/anthropics/skills --skill frontend-design -g
+```
+
+설치 시 대상 에이전트 목록에서 **Claude Code**와 **Antigravity**를 함께 체크하면 두 환경에 동시에 스킬이 배치됩니다.
+
+---
+
+#### B. Modern Web Guidance (`GoogleChrome/modern-web-guidance`)
+
+Google Chrome 팀이 관리하는 최신 웹 플랫폼 가이드 스킬입니다. (Node.js 22+ 권장)
+
+##### 1) 통합 설치 마법사 (가장 간편한 방법)
+현재 작업 환경의 에이전트(Claude Code, Antigravity 등)를 자동 감지해 설치합니다.
+```bash
+npx modern-web-guidance@latest install
+```
+
+##### 2) Antigravity(`agy`) 전용 설치
+```bash
+# Antigravity CLI 플러그인으로 설치
+agy plugin install https://github.com/GoogleChrome/modern-web-guidance
+
+# 또는 범용 스킬 CLI로 설치
+npx skills add GoogleChrome/modern-web-guidance
+```
+
+##### 3) Claude Code(`claude`) 전용 설치
+Claude Code 공식 플러그인 마켓플레이스를 통해 설치합니다.
+```bash
+claude plugin marketplace add GoogleChrome/modern-web-guidance
+claude plugin install modern-web-guidance@googlechrome
+```
+
+> **활용 팁: 레거시 코드 스캔**  
+> 설치 후 터미널에서 `npx modern-web-guidance@latest legacy-scan .`을 실행하면 현재 프로젝트에서 구식 HTML/CSS/JS 패턴을 찾아 현대적인 웹 표준으로 개선할 포인트를 바로 점검할 수 있습니다.
+
+---
+
+### 3. 한눈에 보는 설정 위치 비교 (`agy` vs `claude`)
+
+Herdr에서 양쪽 패인이 같은 도구를 바라보고 있는지 점검할 때 참고하는 경로 요약표입니다.
+
+| 구분 | Antigravity (`agy`) | Claude Code (`claude`) |
+| :--- | :--- | :--- |
+| **전역 MCP 설정** | `~/.gemini/config/mcp_config.json` | `~/.claude.json` (`--scope user`) |
+| **프로젝트 MCP 설정** | `.agents/mcp_config.json` | `.mcp.json` (`--scope project`) |
+| **전역 스킬 경로** | `~/.gemini/config/skills/` | `~/.claude/skills/` |
+| **프로젝트 스킬 경로** | `.agents/skills/` | `.claude/skills/` |
+| **연결 상태 확인** | `agy` 내부에서 `/mcp` | `claude` 내부에서 `/mcp` |
+
+---
+
+### 4. 참고 링크
+
+- **Context7 MCP:** [upstash/context7](https://github.com/upstash/context7)
+- **Ponytail:** [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail)
+- **Frontend Design Skill:** [anthropics/skills](https://github.com/anthropics/skills)
+- **Modern Web Guidance:** [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance)
+- **Claude Code MCP 공식 문서:** [Connect Claude Code to tools via MCP](https://code.claude.com/docs/en/mcp)
