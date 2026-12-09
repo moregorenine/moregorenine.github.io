@@ -133,7 +133,7 @@ Ponytail은 **`npx skills add --global`만 설치해도 Claude Code와 Antigravi
    # 전역(--global)으로 Antigravity와 Claude Code에 6개 스킬 일괄 설치
    npx skills add DietrichGebert/ponytail --skill '*' --global
    ```
-   *(Antigravity에서 스킬을 호출하지 않아도 상시 룰을 적용하고 싶다면 저장소의 [`AGENTS.md`](https://github.com/DietrichGebert/ponytail/blob/main/AGENTS.md)를 프로젝트 루트에 함께 복사해 두세요.)*
+   *(Antigravity에서 스킬 호출 없이 상시 룰까지 적용하고 싶다면 매 프로젝트마다 `AGENTS.md`를 복사할 필요 없이, 저장소의 [`AGENTS.md`](https://github.com/DietrichGebert/ponytail/blob/main/AGENTS.md) 내용을 전역 룰 폴더 **`~/.gemini/config/rules/ponytail.md`** 에 한 번만 저장해 두면 모든 프로젝트에 자동 적용됩니다. 특정 프로젝트에만 적용할 때는 `.agents/rules/ponytail.md`로 분리하거나, 기존 `AGENTS.md`를 덮어쓰지 말고 아래에 이어 붙이세요.)*
 
 2. **Claude Code 상시 룰셋·훅까지 쓰려는 경우 (권장 분리 구성):**
    - **Claude Code (`claude`)** 세션 안에서 네이티브 플러그인으로 설치합니다. *(훅 실행을 위해 `PATH`에 `node`가 있어야 합니다.)*
