@@ -121,19 +121,30 @@ claude mcp add --scope user --transport http context7 https://mcp.context7.com/m
 
 #### A. Ponytail (`DietrichGebert/ponytail`)
 
-- **Claude Code (`claude`) — 네이티브 플러그인 (권장)**  
-  `claude` 세션 내부에서 아래 두 명령어를 순서대로 실행하면 훅·상시 룰셋과 `/ponytail`, `/ponytail-review`, `/ponytail-audit`, `/ponytail-debt` 등의 슬래시 명령어가 한 번에 설치됩니다. *(훅 실행을 위해 `PATH`에 `node`가 있어야 합니다.)*
-  ```text
-  /plugin marketplace add DietrichGebert/ponytail
-  /plugin install ponytail@ponytail
-  ```
-- **Antigravity (`agy`) & 크로스 에이전트 — Skills CLI + `AGENTS.md`**  
-  `npx skills`로 6개 Ponytail 스킬을 설치할 수 있습니다.
-  ```bash
-  # 전역(--global)으로 Antigravity와 Claude Code에 스킬 설치
-  npx skills add DietrichGebert/ponytail --skill '*' --global
-  ```
-  *(특정 에이전트만 지정하려면 `--agent antigravity` 또는 `--agent claude-code` 옵션을 추가합니다. Antigravity에서 스킬을 호출하지 않아도 상시(Always-on) 룰을 적용하고 싶다면 저장소의 [`AGENTS.md`](https://github.com/DietrichGebert/ponytail/blob/main/AGENTS.md)를 프로젝트 루트의 `AGENTS.md`에 함께 복사해 두세요.)*
+Ponytail은 **`npx skills add --global`만 설치해도 Claude Code와 Antigravity 양쪽에서 6개 스킬을 모두 쓸 수 있습니다.** 다만 공식 문서(`INSTALL.md`) 기준으로 **스킬만 설치할지, 상시 룰셋과 훅(Hooks)까지 쓸지**에 따라 아래 두 방식 중 하나를 고르면 됩니다. *(둘 다 중복 설치할 필요는 없습니다.)*
+
+| 설치 방식 | 설치 내용 | 동작 방식 | 추천 상황 |
+| :--- | :--- | :--- | :--- |
+| **`npx skills add --global`** | 6개 **스킬(`SKILL.md`)만** 설치 | `/ponytail`, `/ponytail-review` 등 호출 시 동작 | 필요할 때만 수동으로 부르거나 프로젝트 `AGENTS.md`로 관리할 때 |
+| **Claude Code 네이티브 플러그인** | 6개 스킬 + **라이프사이클 훅 + 상시 룰셋** | 매 턴/서브에이전트 자동 주입, 세션 간 `lite/full/ultra` 모드 유지 | Claude Code에서 매 턴 YAGNI 규칙을 상시 자동 적용하고 싶을 때 |
+
+1. **가장 간편한 통합 설치 (스킬만 사용 시):**
+   ```bash
+   # 전역(--global)으로 Antigravity와 Claude Code에 6개 스킬 일괄 설치
+   npx skills add DietrichGebert/ponytail --skill '*' --global
+   ```
+   *(Antigravity에서 스킬을 호출하지 않아도 상시 룰을 적용하고 싶다면 저장소의 [`AGENTS.md`](https://github.com/DietrichGebert/ponytail/blob/main/AGENTS.md)를 프로젝트 루트에 함께 복사해 두세요.)*
+
+2. **Claude Code 상시 룰셋·훅까지 쓰려는 경우 (권장 분리 구성):**
+   - **Claude Code (`claude`)** 세션 안에서 네이티브 플러그인으로 설치합니다. *(훅 실행을 위해 `PATH`에 `node`가 있어야 합니다.)*
+     ```text
+     /plugin marketplace add DietrichGebert/ponytail
+     /plugin install ponytail@ponytail
+     ```
+   - **Antigravity (`agy`)** 쪽만 `npx skills add`로 설치해 중복을 피합니다.
+     ```bash
+     npx skills add DietrichGebert/ponytail --skill '*' --agent antigravity --global
+     ```
 
 ---
 
