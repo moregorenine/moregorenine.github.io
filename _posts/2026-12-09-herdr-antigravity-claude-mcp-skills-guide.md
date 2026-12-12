@@ -1,6 +1,6 @@
 ---
 title: "Herdr 환경에서 Antigravity(agy) · Claude Code(claude) MCP 및 스킬 통합 설정 가이드"
-excerpt: "멀티 에이전트 터미널 환경(Herdr)에서 Google Antigravity CLI(agy)와 Claude Code(claude)를 함께 사용할 때 Context7, Ponytail, Frontend Design, Modern Web Guidance를 MCP 서버 및 에이전트 스킬/플러그인으로 설정하는 방법을 정리합니다."
+excerpt: "멀티 에이전트 터미널 환경(Herdr)에서 Google Antigravity CLI(agy)와 Claude Code(claude)를 함께 사용할 때 Context7, GitHub MCP, Ponytail, Frontend Design, Modern Web Guidance를 MCP 서버 및 에이전트 스킬/플러그인으로 설정하는 방법을 정리합니다."
 categories:
     - AI
     - Development
@@ -12,100 +12,217 @@ tags:
     - claude-code
     - mcp
     - context7
+    - github
+    - github-mcp
     - ponytail
     - frontend-design
     - modern-web-guidance
     - skills
     - guide
-last_modified_at: 2026-12-09T12:00:00+09:00
+last_modified_at: 2026-12-12T16:45:00+09:00
 toc: true
 toc_sticky: true
 ---
 
 **Herdr**는 AI 코딩 에이전트 전용 터미널 멀티플렉서로, 하나의 워크스페이스 안에서 여러 패인(Pane)을 열어 **Google Antigravity CLI(`agy`)**와 **Claude Code(`claude`)**를 나란히 실행하고 협업시킬 수 있는 환경입니다.
 
-이 글에서는 Herdr 환경에서 `agy`와 `claude` 두 에이전트가 **동일한 최신 문서·코드 절제 원칙·UI 디자인 품질·웹 표준**을 공유하도록 **Context7, Ponytail, Frontend Design, Modern Web Guidance**를 설정하는 방법을 정리합니다.
+이 글에서는 Herdr 환경에서 `agy`와 `claude` 두 에이전트가 **동일한 최신 문서·GitHub 연동·코드 절제 원칙·UI 디자인 품질·웹 표준**을 공유하도록 **Context7, GitHub MCP, Ponytail, Frontend Design, Modern Web Guidance**를 설정하는 방법을 정리합니다.
 
 ---
 
 ### 0. 먼저 구분할 점: MCP 서버 vs 에이전트 스킬(Skill)
 
-요청하신 4가지 도구는 성격에 따라 **MCP 서버**로 연결하는 것과 **에이전트 스킬(Skill) / 플러그인**으로 설치하는 것으로 나뉩니다.
+5가지 도구는 성격에 따라 **MCP 서버**로 연결하는 것과 **에이전트 스킬(Skill) / 플러그인**으로 설치하는 것으로 나뉩니다.
 
 | 도구 | 유형 | 핵심 역할 | 연결 방식 |
 | :--- | :--- | :--- | :--- |
 | **Context7** | **MCP 서버** | 라이브러리·프레임워크 최신 공식 문서 및 API 예제 실시간 조회 | `mcp_config.json` / `.mcp.json` (HTTP 또는 `npx`) |
+| **GitHub MCP** | **MCP 서버** | GitHub 저장소·이슈·PR·코드·Actions 조회 및 관리 | `mcp_config.json` / `.mcp.json` (Streamable HTTP 또는 Docker) |
 | **Ponytail** | **플러그인 · 에이전트 스킬 · 룰** | 과잉 설계·불필요한 코드 억제(YAGNI, 시니어 개발자식 미니멀리즘) | `claude plugin` / `npx skills add` / `AGENTS.md` |
 | **Frontend Design** | **에이전트 스킬** | 뻔한 AI 템플릿 UI 탈피, 타이포그래피·색상·레이아웃 완성도 향상 | `npx skills add` (`.agents/skills/`, `.claude/skills/`) |
 | **Modern Web Guidance** | **에이전트 스킬/플러그인** | Chrome 팀의 최신 웹 표준(Popover, Dialog, Container Queries, Baseline) 적용 | 공식 설치 마법사 / `agy plugin` / `claude plugin` |
 
-> **참고: MCP 서버는 Context7만 해당**  
-> 이 4가지 중 실제 **MCP 서버**로 연결하는 것은 **Context7**뿐입니다. Ponytail(`DietrichGebert/ponytail`), Frontend Design, Modern Web Guidance는 모두 **플러그인·스킬·룰셋** 형태로 동작합니다. *(npm에 `ponytail-mcp` 패키지는 배포되어 있지 않으므로 MCP 설정에 `npx -y ponytail-mcp`를 넣으면 `404 Not Found` 오류가 발생합니다.)*
+> **참고: MCP 서버는 Context7과 GitHub MCP가 해당**  
+> 이 5가지 중 실제 **MCP 서버**로 연결하는 것은 **Context7**과 **GitHub MCP(`github/github-mcp-server`)**입니다. Ponytail(`DietrichGebert/ponytail`), Frontend Design, Modern Web Guidance는 모두 **플러그인·스킬·룰셋** 형태로 동작합니다. *(npm에 `ponytail-mcp` 패키지는 배포되어 있지 않으므로 MCP 설정에 `npx -y ponytail-mcp`를 넣으면 `404 Not Found` 오류가 발생합니다.)*
 
 > **Herdr 환경 권장 범위(Scope) 전략**  
 > Herdr에서는 여러 프로젝트 폴더를 오가며 `agy`와 `claude` 패인을 열게 되므로, 기본적으로 **전역(User/Global) 범위**로 설정해 두면 어느 워크스페이스에서나 즉시 사용할 수 있습니다. 팀과 특정 프로젝트 설정을 공유해야 할 때만 프로젝트 루트(`.mcp.json`, `.agents/`, `.claude/`)에 추가하세요.
 
 ---
 
-### 1. MCP 서버 설정: Context7
+### 1. MCP 서버 설정: Context7 · GitHub MCP
 
-#### A. Google Antigravity CLI (`agy`) 설정
+#### 1-1. Context7
+
+##### A. Google Antigravity CLI (`agy`) 설정
 
 Antigravity의 전역 MCP 설정 파일은 **`~/.gemini/config/mcp_config.json`** 입니다. *(프로젝트 단위로만 쓰려면 `<workspace>/.agents/mcp_config.json`을 사용합니다.)*
 
-##### 1) `mcp_config.json` 직접 편집 (권장)
-`~/.gemini/config/mcp_config.json` 파일을 열어 아래 내용을 추가합니다.
+1. **`mcp_config.json` 직접 편집 (권장)**  
+   `~/.gemini/config/mcp_config.json` 파일을 열어 아래 내용을 추가합니다.
 
-```json
-{
-  "mcpServers": {
-    "context7": {
-      "url": "https://mcp.context7.com/mcp"
-    }
-  }
-}
-```
+   ```json
+   {
+     "mcpServers": {
+       "context7": {
+         "url": "https://mcp.context7.com/mcp"
+       }
+     }
+   }
+   ```
 
-- **API 키를 설정 파일에 직접 넣는 방식은 권장하지 않습니다.** 기존에 `npx -y @upstash/context7-mcp --api-key ...` 형태로 키를 평문 저장했다면, 위의 원격 HTTP 항목(`url`)으로 교체하세요. 키가 설정 파일과 프로세스 인자에 노출되지 않고, Windows `npx` 실행 문제도 피할 수 있습니다. 요청 한도 상향이 꼭 필요할 때만 키 방식을 쓰세요.
-- **CLI로 빠르게 추가하려면:**
-  ```bash
-  agy mcp add context7 https://mcp.context7.com/mcp
-  ```
-- **연결 확인:** `agy` 실행 후 TUI 내부에서 `/mcp`를 입력해 `context7` 서버가 정상 로드되었는지 확인합니다.
+   - **API 키를 설정 파일에 직접 넣는 방식은 권장하지 않습니다.** 기존에 `npx -y @upstash/context7-mcp --api-key ...` 형태로 키를 평문 저장했다면, 위의 원격 HTTP 항목(`url`)으로 교체하세요. 키가 설정 파일과 프로세스 인자에 노출되지 않고, Windows `npx` 실행 문제도 피할 수 있습니다. 요청 한도 상향이 꼭 필요할 때만 키 방식을 쓰세요.
+2. **CLI로 빠르게 추가하려면:**
+   ```bash
+   agy mcp add context7 https://mcp.context7.com/mcp
+   ```
+3. **연결 확인:** `agy` 실행 후 TUI 내부에서 `/mcp`를 입력해 `context7` 서버가 정상 로드되었는지 확인합니다.
 
 ---
 
-#### B. Claude Code CLI (`claude`) 설정
+##### B. Claude Code CLI (`claude`) 설정
 
 Claude Code는 `claude mcp add` 명령어로 전역(`--scope user`, `~/.claude.json`에 저장) 또는 프로젝트별(`--scope project`, `.mcp.json` 생성) MCP 서버를 등록할 수 있습니다.
 
-##### 1) 전역(User Scope)으로 등록하기 (모든 프로젝트 공통)
-```bash
-# Context7 (원격 Streamable HTTP 방식 - 권장)
-claude mcp add --scope user --transport http context7 https://mcp.context7.com/mcp
+1. **전역(User Scope)으로 등록하기 (모든 프로젝트 공통)**
+   ```bash
+   # Context7 (원격 Streamable HTTP 방식 - 권장)
+   claude mcp add --scope user --transport http context7 https://mcp.context7.com/mcp
+   ```
 
-```
+   등록 후 `claude mcp list`에서 `context7 ... ✔ Connected`로 표시되면 정상입니다. (API 키 방식은 위와 같은 이유로 권장하지 않습니다.)
 
-등록 후 `claude mcp list`에서 `context7 ... ✔ Connected`로 표시되면 정상입니다. (API 키 방식은 위와 같은 이유로 권장하지 않습니다.)
+2. **프로젝트 단위(`.mcp.json`)로 공유하려면**  
+   프로젝트 루트에서 `--scope project` 옵션을 주거나 `.mcp.json` 파일을 직접 작성합니다.
 
-##### 2) 프로젝트 단위(`.mcp.json`)로 공유하려면
-프로젝트 루트에서 `--scope project` 옵션을 주거나 `.mcp.json` 파일을 직접 작성합니다.
-
-```json
-{
-  "mcpServers": {
-    "context7": {
-      "type": "http",
-      "url": "https://mcp.context7.com/mcp"
-    }
-  }
-}
-```
+   ```json
+   {
+     "mcpServers": {
+       "context7": {
+         "type": "http",
+         "url": "https://mcp.context7.com/mcp"
+       }
+     }
+   }
+   ```
 
 - **연결 확인:** `claude` 실행 후 `/mcp`를 입력해 서버 상태가 `connected`인지 확인합니다.
 
 > **Windows 환경에서 `npx` 기반 Stdio MCP가 안 뜰 때**  
 > Windows CMD/PowerShell 환경에서는 `npx`가 `.cmd` 래퍼여서 직접 실행이 실패하는 경우가 있습니다. 이 경우 Context7은 **원격 HTTP(`https://mcp.context7.com/mcp`)**를 우선 사용하고, 로컬 `npx` 서버를 꼭 써야 할 때는 `"command": "cmd", "args": ["/c", "npx", "-y", "@upstash/context7-mcp"]` 형태로 감싸면 안정적으로 실행됩니다.
+
+---
+
+#### 1-2. GitHub MCP (`github/github-mcp-server`)
+
+GitHub 공식 MCP 서버(`github/github-mcp-server`)는 GitHub가 직접 호스팅하는 **원격 Streamable HTTP 엔드포인트(`https://api.githubcopilot.com/mcp/`)**를 기본으로 제공합니다. 별도 로컬 바이너리나 Docker 데몬을 띄우지 않아도 `agy`와 `claude` 양쪽에서 동일한 엔드포인트로 연결할 수 있어 Herdr 환경에 가장 깔끔합니다.
+
+> **참고:** VS Code 등 GitHub Copilot 확장이 내장된 IDE는 원격 서버 연결 시 브라우저 OAuth 로그인을 지원하지만, `agy`·`claude` 같은 터미널 CLI 에이전트에서는 **GitHub Personal Access Token(PAT)**을 `Authorization: Bearer` 헤더로 전달해 인증하는 방식이 표준입니다.
+
+##### 사전 준비: GitHub Personal Access Token (PAT) 발급
+
+발급받은 **PAT 1개**를 `agy`와 `claude` 양쪽에 공통으로 등록하면 두 에이전트가 동일한 GitHub 권한으로 동작합니다.
+
+1. GitHub 로그인 후 우측 상단 프로필 → **Settings** → 좌측 사이드바 맨 아래 **Developer settings** → **Personal access tokens**로 이동합니다.
+2. 아래 두 가지 방식 중 작업 스타일에 맞는 토큰을 생성합니다.
+
+| 토큰 유형 | 접두어 | 장점 및 권장 상황 | 권장 권한 예시 |
+| :--- | :--- | :--- | :--- |
+| **Fine-grained tokens** | `github_pat_` | **최소 권한·저장소 제한** 가능 (보안 권장) | **Repository access** 지정 후 `Contents`, `Issues`, `Pull requests`(필요 시 `Actions`) Read/Write |
+| **Tokens (classic)** | `ghp_` | **자동 스코프 필터링** 지원 (허용된 도구만 노출) | `repo`, `read:org` 체크 (Actions 워크플로우 수정 시 `workflow` 추가) |
+
+> **알아두기: Classic PAT vs Fine-grained PAT 도구 필터링 차이**  
+> 공식 `github/github-mcp-server`는 **Classic PAT(`ghp_`)**의 `X-OAuth-Scopes` 헤더를 읽어 부여된 권한에 맞는 도구만 노출하는 자동 필터링을 지원합니다. 반면 **Fine-grained PAT(`github_pat_`)**는 시작 시 전체 도구가 표시되고 호출 시점에만 API가 권한을 검증하므로, 아래에 설명할 `X-MCP-Toolsets` 헤더를 함께 지정하면 불필요한 도구를 줄여 컨텍스트를 절약할 수 있습니다.
+
+3. 만료 기간(Expiration)을 적절히 설정하고 **Generate token**을 눌러 발급된 토큰을 복사해 둡니다. *(페이지를 닫으면 다시 확인할 수 없습니다.)*
+
+---
+
+##### A. Google Antigravity CLI (`agy`) 설정
+
+1. **CLI로 빠르게 추가하기 (권장)**  
+   `agy mcp add`는 플래그(`--type`, `-H`)가 반드시 서버 이름(`github`) **앞**에 와야 합니다.
+
+   ```bash
+   agy mcp add --type http -H "Authorization: Bearer <YOUR_GITHUB_PAT>" github https://api.githubcopilot.com/mcp/
+   ```
+
+2. **또는 `~/.gemini/config/mcp_config.json` 직접 편집**  
+   기존 `"mcpServers"` 블록 안에 `github` 항목을 추가합니다. *(일부 도구만 열어 컨텍스트를 줄이거나 읽기 전용으로 제한하려면 `X-MCP-Toolsets`, `X-MCP-Readonly` 헤더를 선택적으로 추가할 수 있습니다.)*
+
+   ```json
+   {
+     "mcpServers": {
+       "context7": {
+         "url": "https://mcp.context7.com/mcp"
+       },
+       "github": {
+         "url": "https://api.githubcopilot.com/mcp/",
+         "headers": {
+           "Authorization": "Bearer <YOUR_GITHUB_PAT>",
+           "X-MCP-Toolsets": "repos,issues,pull_requests",
+           "X-MCP-Readonly": "false"
+         }
+       }
+     }
+   }
+   ```
+
+3. **연결 확인:** 터미널에서 `agy mcp list`로 등록을 확인하고, `agy` 실행 후 `/mcp`를 입력해 `github` 서버가 정상 로드되었는지 확인합니다.
+
+> **주의: Antigravity `mcp_config.json`은 `${VAR}` 치환 미지원**  
+> `~/.gemini/config/mcp_config.json`이나 `.agents/mcp_config.json`에서는 `${GITHUB_PAT}` 같은 셸 환경 변수 치환이 동작하지 않고 문자열 그대로 전송됩니다. 따라서 **Git에 커밋되지 않는 전역 파일(`~/.gemini/config/mcp_config.json`)에만 PAT를 보관**하고, 프로젝트 저장소에 커밋하는 `.agents/mcp_config.json`에는 토큰을 넣지 마세요.
+
+---
+
+##### B. Claude Code CLI (`claude`) 설정
+
+1. **전역(User Scope)으로 등록하기 (Herdr 모든 프로젝트 공통)**  
+   `--scope user` 옵션을 주면 `~/.claude.json`에 저장되어 어떤 프로젝트 폴더에서 Claude Code를 열어도 바로 사용할 수 있습니다.
+
+   ```bash
+   claude mcp add --scope user --transport http github https://api.githubcopilot.com/mcp/ -H "Authorization: Bearer <YOUR_GITHUB_PAT>"
+   ```
+
+   *(JSON 문자열로 한 번에 등록하려면 `claude mcp add-json`을 사용할 수도 있습니다.)*
+   ```bash
+   claude mcp add-json --scope user github '{"type":"http","url":"https://api.githubcopilot.com/mcp/","headers":{"Authorization":"Bearer <YOUR_GITHUB_PAT>"}}'
+   ```
+
+2. **프로젝트 단위(`.mcp.json`)로 공유하려면 (환경 변수 치환 활용)**  
+   Claude Code의 `.mcp.json`은 `${VAR}` 환경 변수 치환을 지원하므로, 팀과 설정을 공유할 때는 토큰 대신 변수를 적어 커밋할 수 있습니다. *(각 팀원은 셸 환경 변수나 로컬 `.env`에 `GITHUB_PAT`를 export해야 합니다.)*
+
+   ```json
+   {
+     "mcpServers": {
+       "github": {
+         "type": "http",
+         "url": "https://api.githubcopilot.com/mcp/",
+         "headers": {
+           "Authorization": "Bearer ${GITHUB_PAT}"
+         }
+       }
+     }
+   }
+   ```
+
+3. **연결 확인:** `claude mcp list`에서 `github ... ✔ Connected`가 표시되는지 확인하고, `claude` 내부에서 `/mcp`로 상태를 점검합니다.
+
+---
+
+##### C. 로컬 실행 대안: 공식 Docker 이미지 (`ghcr.io/github/github-mcp-server`)
+
+사내 네트워크 정책으로 외부 원격 엔드포인트(`api.githubcopilot.com`)를 호출할 수 없거나 GitHub Enterprise Server 환경을 쓰는 경우에는 Docker가 실행 중인 상태에서 공식 컨테이너 이미지를 로컬 Stdio 서버로 연결할 수 있습니다. *(예전 npm 패키지 `@modelcontextprotocol/server-github` 대신 공식 `github/github-mcp-server` 사용을 권장합니다.)*
+
+```bash
+# Antigravity (agy) - 전역 등록
+agy mcp add -e GITHUB_PERSONAL_ACCESS_TOKEN=<YOUR_GITHUB_PAT> github -- docker run -i --rm -e GITHUB_PERSONAL_ACCESS_TOKEN ghcr.io/github/github-mcp-server
+
+# Claude Code (claude) - 전역 등록
+claude mcp add --scope user -e GITHUB_PERSONAL_ACCESS_TOKEN=<YOUR_GITHUB_PAT> github -- docker run -i --rm -e GITHUB_PERSONAL_ACCESS_TOKEN ghcr.io/github/github-mcp-server
+```
+
+*(선택적으로 `-e GITHUB_TOOLSETS=repos,issues,pull_requests`나 `-e GITHUB_READ_ONLY=1`을 추가해 도구셋·읽기 전용 모드를 제어할 수 있습니다.)*
 
 ---
 
@@ -210,19 +327,22 @@ Herdr에서 양쪽 패인이 같은 도구를 바라보고 있는지 점검할 �
 | 구분 | Antigravity (`agy`) | Claude Code (`claude`) |
 | :--- | :--- | :--- |
 | **전역 MCP 설정** | `~/.gemini/config/mcp_config.json` | `~/.claude.json` (`--scope user`) |
-| **프로젝트 MCP 설정** | `.agents/mcp_config.json` | `.mcp.json` (`--scope project`) |
+| **프로젝트 MCP 설정** | `.agents/mcp_config.json` (`${VAR}` 치환 미지원) | `.mcp.json` (`--scope project`, `${VAR}` 치환 지원) |
 | **전역 스킬 경로** | `~/.gemini/config/skills/` | `~/.claude/skills/` |
 | **프로젝트 스킬 경로** | `.agents/skills/` | `.claude/skills/` |
 | **플러그인 설치 위치** | `~/.gemini/config/plugins/` | `~/.claude/plugins/` (`settings.json`의 `enabledPlugins`) |
 | **전역 상시 룰** | `~/.gemini/config/rules/ponytail.md` | Ponytail 플러그인 훅이 자동 주입 |
-| **연결 상태 확인** | `agy` 내부에서 `/mcp` | `claude` 내부에서 `/mcp` |
+| **연결 상태 확인** | `agy mcp list` 또는 `agy` 내부 `/mcp` | `claude mcp list` 또는 `claude` 내부 `/mcp` |
 
 ---
 
 ### 4. 참고 링크
 
 - **Context7 MCP:** [upstash/context7](https://github.com/upstash/context7)
+- **GitHub MCP Server:** [github/github-mcp-server](https://github.com/github/github-mcp-server)
+- **GitHub Remote MCP 문서:** [Remote GitHub MCP Server](https://github.com/github/github-mcp-server/blob/main/docs/remote-server.md)
 - **Ponytail:** [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail)
 - **Frontend Design Skill:** [anthropics/skills](https://github.com/anthropics/skills)
 - **Modern Web Guidance:** [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance)
+- **Antigravity MCP 공식 문서:** [Antigravity MCP Docs](https://antigravity.google/docs/mcp)
 - **Claude Code MCP 공식 문서:** [Connect Claude Code to tools via MCP](https://code.claude.com/docs/en/mcp)
