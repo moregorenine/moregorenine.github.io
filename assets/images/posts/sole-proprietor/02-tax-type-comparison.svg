@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" width="760" height="360" font-family="-apple-system,Segoe UI,Malgun Gothic,sans-serif">
+  <rect width="760" height="360" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="24" y="34" font-size="17" font-weight="700" fill="#1f2328">일반과세자 vs 간이과세자 선택 의사결정 흐름</text>
+  <text x="24" y="56" font-size="12" fill="#656d76">배제 기준 → 거래 구조(세금계산서·환급) → 매출 기준(1억 400만 원 / 4,800만 원) 순서로 판단</text>
+
+  <!-- Q1 -->
+  <rect x="24" y="76" width="712" height="64" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <rect x="24" y="76" width="6" height="64" rx="3" fill="#cf222e"/>
+  <text x="42" y="100" font-size="12.5" font-weight="700" fill="#1f2328">Q1. 간이과세 배제 업종(도매·제조 일부·전문직 등) · 배제 지역 · 기존 일반사업장 보유에 해당하나요?</text>
+  <rect x="42" y="112" width="190" height="20" rx="4" fill="#ffebe9" stroke="#ff8182"/>
+  <text x="50" y="126" font-size="11" font-weight="600" fill="#cf222e">예 → 무조건 일반과세자 적용</text>
+  <rect x="244" y="112" width="180" height="20" rx="4" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="252" y="126" font-size="11" font-weight="600" fill="#0969da">아니오 → 아래 Q2로 이동</text>
+
+  <!-- Q2 -->
+  <rect x="24" y="152" width="712" height="64" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <rect x="24" y="152" width="6" height="64" rx="3" fill="#0969da"/>
+  <text x="42" y="176" font-size="12.5" font-weight="700" fill="#1f2328">Q2. 개업 첫해부터 세금계산서 발급(B2B 거래처 요구) 또는 초기 설비·인테리어 부가세 환급이 필요한가요?</text>
+  <rect x="42" y="188" width="210" height="20" rx="4" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="50" y="202" font-size="11" font-weight="600" fill="#0969da">예 → 일반과세자 선택 권장</text>
+  <rect x="264" y="188" width="250" height="20" rx="4" fill="#dafbe1" stroke="#4ac26b"/>
+  <text x="272" y="202" font-size="11" font-weight="600" fill="#1a7f37">아니오 → 간이과세자 유리 (연 1억 400만 원 미만)</text>
+
+  <!-- Bottom Comparison Cards -->
+  <rect x="24" y="232" width="346" height="108" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <rect x="24" y="232" width="346" height="6" rx="3" fill="#0969da"/>
+  <text x="38" y="260" font-size="13" font-weight="700" fill="#0969da">일반과세자</text>
+  <text x="38" y="282" font-size="11.5" fill="#1f2328">• 부가세 10% (매출세액 − 매입세액), 환급 가능</text>
+  <text x="38" y="302" font-size="11.5" fill="#1f2328">• 개업 직후부터 세금계산서 발급 가능 (B2B 유리)</text>
+  <text x="38" y="322" font-size="11.5" fill="#1f2328">• 연 2회(1월·7월) 부가세 확정신고</text>
+
+  <rect x="390" y="232" width="346" height="108" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <rect x="390" y="232" width="346" height="6" rx="3" fill="#1a7f37"/>
+  <text x="404" y="260" font-size="13" font-weight="700" fill="#1a7f37">간이과세자 (직전 연도 공급대가 1억 400만 원 미만)</text>
+  <text x="404" y="282" font-size="11.5" fill="#1f2328">• 낮은 부가율(1.5%~4%), 매입세액 환급 불가</text>
+  <text x="404" y="302" font-size="11.5" fill="#1f2328">• 4,800만 원 미만 납부면제 / 신규 첫해 세금계산서 불가</text>
+  <text x="404" y="322" font-size="11.5" fill="#1f2328">• 4,800만~1억 400만 원: 세금계산서 발급 의무(일부 제외)</text>
+</svg>

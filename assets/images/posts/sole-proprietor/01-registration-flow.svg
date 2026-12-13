@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" width="760" height="360" font-family="-apple-system,Segoe UI,Malgun Gothic,sans-serif">
+  <rect width="760" height="360" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="24" y="34" font-size="17" font-weight="700" fill="#1f2328">개인사업자 등록 전체 진행 흐름</text>
+  <text x="24" y="56" font-size="12" fill="#656d76">사전 의사결정부터 홈택스 신청, 발급 및 사후 등록까지 5단계 (개념도)</text>
+
+  <!-- Row 1: Step 1 -->
+  <rect x="24" y="78" width="220" height="114" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <rect x="24" y="78" width="220" height="6" rx="3" fill="#0969da"/>
+  <text x="38" y="106" font-size="13" font-weight="700" fill="#0969da">1. 사전 결정</text>
+  <text x="38" y="130" font-size="11.5" fill="#1f2328">• 사업장 주소지 (자택·임차)</text>
+  <text x="38" y="150" font-size="11.5" fill="#1f2328">• 업종코드 6자리 (주·부업종)</text>
+  <text x="38" y="170" font-size="11.5" fill="#1f2328">• 과세유형 (일반 vs 간이)</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="248" y1="135" x2="264" y2="135" stroke="#8c959f" stroke-width="2"/>
+  <polygon points="262,130 270,135 262,140" fill="#8c959f"/>
+
+  <!-- Row 1: Step 2 -->
+  <rect x="270" y="78" width="220" height="114" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <rect x="270" y="78" width="220" height="6" rx="3" fill="#1a7f37"/>
+  <text x="284" y="106" font-size="13" font-weight="700" fill="#1a7f37">2. 서류 준비</text>
+  <text x="284" y="130" font-size="11.5" fill="#1f2328">• 간편·공동·금융인증서</text>
+  <text x="284" y="150" font-size="11.5" fill="#1f2328">• 임대차계약서 (임차 시)</text>
+  <text x="284" y="170" font-size="11.5" fill="#1f2328">• 인허가증 (해당 업종만)</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="494" y1="135" x2="510" y2="135" stroke="#8c959f" stroke-width="2"/>
+  <polygon points="508,130 516,135 508,140" fill="#8c959f"/>
+
+  <!-- Row 1: Step 3 -->
+  <rect x="516" y="78" width="220" height="114" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <rect x="516" y="78" width="220" height="6" rx="3" fill="#8250df"/>
+  <text x="530" y="106" font-size="13" font-weight="700" fill="#8250df">3. 홈택스 신청</text>
+  <text x="530" y="130" font-size="11.5" fill="#1f2328">• 개시일 20일 이내 신청</text>
+  <text x="530" y="150" font-size="11.5" fill="#1f2328">• 상호·업종·임대차 입력</text>
+  <text x="530" y="170" font-size="11.5" fill="#1f2328">• 구비서류 첨부 및 제출</text>
+
+  <!-- Down transition indicator -->
+  <path d="M 626 192 L 626 206 L 197 206 L 197 216" fill="none" stroke="#8c959f" stroke-width="1.8" stroke-dasharray="4,3"/>
+  <polygon points="192,214 197,222 202,214" fill="#8c959f"/>
+
+  <!-- Row 2: Step 4 -->
+  <rect x="24" y="224" width="344" height="114" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <rect x="24" y="224" width="344" height="6" rx="3" fill="#bc4c00"/>
+  <text x="38" y="252" font-size="13" font-weight="700" fill="#bc4c00">4. 심사 및 사업자등록증 발급</text>
+  <text x="38" y="276" font-size="11.5" fill="#1f2328">• 통상 영업일 기준 1~3일 소요 (현장 확인 시 추가)</text>
+  <text x="38" y="296" font-size="11.5" fill="#1f2328">• 홈택스 [민원신청 처리결과조회]에서 PDF 출력</text>
+  <text x="38" y="316" font-size="11.5" fill="#656d76">• 발급된 사업자등록번호로 다음 후속 절차 진행</text>
+
+  <!-- Arrow 4 -> 5 -->
+  <line x1="372" y1="281" x2="388" y2="281" stroke="#8c959f" stroke-width="2"/>
+  <polygon points="386,276 394,281 386,286" fill="#8c959f"/>
+
+  <!-- Row 2: Step 5 -->
+  <rect x="394" y="224" width="342" height="114" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <rect x="394" y="224" width="342" height="6" rx="3" fill="#9a6700"/>
+  <text x="408" y="252" font-size="13" font-weight="700" fill="#9a6700">5. 발급 직후 후속 절차</text>
+  <text x="408" y="276" font-size="11.5" fill="#1f2328">• 사업용 계좌 개설 및 홈택스 계좌·카드 등록</text>
+  <text x="408" y="296" font-size="11.5" fill="#1f2328">• 통신판매업 신고 (에스크로 확인증 → 정부24)</text>
+  <text x="408" y="316" font-size="11.5" fill="#1f2328">• 현금영수증 가맹 · 직장인 겸업(건보·종소세) 관리</text>
+</svg>
